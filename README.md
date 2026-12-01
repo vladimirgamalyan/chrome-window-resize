@@ -6,7 +6,7 @@ gets an exact size.
 ## Why
 
 I used the Window Resizer extension for this. This is my own replacement: small,
-transparent and without any permissions.
+transparent and with no permissions beyond storing its list of sizes.
 
 ## How it works
 
