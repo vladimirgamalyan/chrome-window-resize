@@ -1,0 +1,13 @@
+{
+  "name": "viewport-resizer",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension that resizes the window to an exact page area size. Dependencies here are for tests and icon rendering only; the extension itself has none.",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "icons": "node tools/make-icons.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}
