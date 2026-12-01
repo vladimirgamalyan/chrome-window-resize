@@ -26,8 +26,19 @@ transparent and without any permissions.
 
 ## Sizes
 
-For now the list is fixed: `SIZES` at the top of `extension/src/popup.js`. It is the
-page area presets I had in Window Resizer.
+Click **Edit sizes** at the bottom of the popup to change the list:
+
+- type a new width or height into a row;
+- **✕** deletes a row;
+- **+ Add size** adds the current page area size: resize the window by hand, then add it;
+- **Done** (or Enter in a field) goes back to the list.
+
+Changes are saved as you type. A field that is empty or out of range (100–10000) turns red
+and is not saved: the row keeps its last valid size. The list is stored on this computer
+only (`chrome.storage.local`) and is not synced.
+
+The list starts with the page area presets I had in Window Resizer (`DEFAULT_SIZES` in
+`extension/src/popup.js`):
 
 | Key | Page area   |
 |-----|-------------|
@@ -55,17 +66,18 @@ After changing the code, click the reload button of the extension on `chrome://e
 
 ## Security principles
 
-- No permissions at all: the manifest has no `permissions`, no `host_permissions` and no
-  content scripts, so Chrome shows no warnings at install time. The extension works through
-  `chrome.windows` and `chrome.tabs`, which need no permissions. Without the "tabs"
-  permission it cannot see the addresses or titles of tabs, only their sizes.
+- The only permission is `storage`, to keep the list of sizes. Chrome shows no warning
+  for it at install time. There are no `host_permissions` and no content scripts. The
+  resize works through `chrome.windows` and `chrome.tabs`, which need no permissions.
+  Without the "tabs" permission the extension cannot see the addresses or titles of tabs,
+  only their sizes.
 - No access to page content: nothing is injected into pages. That is also why it works on
   Chrome's own pages (`chrome://…`, the new tab page, the Web Store).
 - No network requests: the extension sends nothing anywhere. The CSP in `manifest.json`
   forbids the extension from loading anything (`default-src 'none'`).
-- No analytics or telemetry. The extension stores nothing.
+- No analytics or telemetry. The only thing the extension stores is the list of sizes.
 - No third-party libraries and no code loaded from outside: all of the extension's code is
-  in the `extension` folder (under 400 lines with the styles) and can be read in full.
+  in the `extension` folder (about 550 lines with the styles) and can be read in full.
 - Manifest V3.
 
 ## Structure
@@ -76,7 +88,7 @@ extension/
   icons/             — toolbar and extension page icons (rendered by tools/make-icons.mjs)
   src/popup.html     — the popup with the list of sizes
   src/popup.css
-  src/popup.js       — the sizes, current size, keys 1–9
+  src/popup.js       — the list of sizes, its edit mode, current size, keys 1–9
   src/background.js  — the resize: measures the page area, resizes and corrects the window
 tests/
   e2e.test.mjs       — end-to-end tests in a real Chromium
@@ -86,8 +98,8 @@ tools/
 
 ## Tests
 
-The tests launch Chromium with the extension loaded, choose sizes in the popup and measure
-the page. Playwright is needed only for the tests and the icons and is not part of the
+The tests launch Chromium with the extension loaded, choose and edit sizes in the popup
+and measure the page. Playwright is needed only for the tests and the icons and is not part of the
 extension.
 
 ```

@@ -40,9 +40,15 @@ after(async () => {
   await context?.close();
 });
 
-async function openPopup() {
+// Opens the popup page in a tab. Unless keepSizes is set, the list of sizes is reset to
+// the defaults first, so that tests do not depend on each other.
+async function openPopup({ keepSizes = false } = {}) {
   const page = await context.newPage();
   await page.goto(popupUrl);
+  if (!keepSizes) {
+    await page.evaluate(() => chrome.storage.local.clear());
+    await page.reload();
+  }
   await page.bringToFront();
   await page.locator('#page-size').filter({ hasText: '×' }).waitFor();
   return page;
@@ -95,9 +101,11 @@ async function assertSize(page, size) {
   assert.deepEqual(await pageSize(page), size);
 }
 
-test('the manifest asks for no permissions and runs no scripts on pages', async () => {
+test('the manifest asks only for storage and runs no scripts on pages', async () => {
   const manifest = JSON.parse(await readFile(`${EXTENSION}/manifest.json`, 'utf8'));
-  for (const key of ['permissions', 'optional_permissions', 'host_permissions',
+  // "storage" keeps the list of sizes and shows no warning at install time.
+  assert.deepEqual(manifest.permissions, ['storage']);
+  for (const key of ['optional_permissions', 'host_permissions',
     'optional_host_permissions', 'content_scripts']) {
     assert.equal(manifest[key], undefined, key);
   }
@@ -194,5 +202,103 @@ test('a size the window cannot get is reported as the size it did get', async ()
   assert.equal(response.error, undefined);
   assert.deepEqual(response.size, await pageSize(page));
   assert.notDeepEqual(response.size, wanted);
+  await page.close();
+});
+
+// The sizes listed in the popup, as "W × H" strings.
+const listed = (page) => page.locator('#sizes button.size')
+  .evaluateAll((buttons) => buttons.map((b) => `${b.dataset.width} × ${b.dataset.height}`));
+
+const rows = (page) => page.locator('#sizes .edit-row');
+
+test('a size can be edited, and the change is kept', async () => {
+  const page = await openPopup();
+  const before = await listed(page);
+  await page.locator('#edit').click();
+  assert.equal(await rows(page).count(), before.length);
+  await rows(page).first().getByLabel('Width').fill('1111');
+  await rows(page).first().getByLabel('Height').fill('777');
+  await page.locator('#done').click();
+  assert.deepEqual(await listed(page), ['1111 × 777', ...before.slice(1)]);
+
+  const again = await openPopup({ keepSizes: true });
+  assert.deepEqual(await listed(again), ['1111 × 777', ...before.slice(1)]);
+  const size = await choose(again, again.locator('#sizes button.size').first());
+  await assertSize(again, size);
+  await again.close();
+  await page.close();
+});
+
+test('a new size starts as the current page area; a size can be deleted', async () => {
+  const page = await openPopup();
+  const before = await listed(page);
+  const current = await page.locator('#page-size').textContent();
+  await page.locator('#edit').click();
+  await page.locator('#add').click();
+  assert.equal(await rows(page).count(), before.length + 1);
+  const added = rows(page).last();
+  const [width, height] = current.split(' × ');
+  assert.equal(await added.getByLabel('Width').inputValue(), width);
+  assert.equal(await added.getByLabel('Height').inputValue(), height);
+  assert.ok(await added.getByLabel('Width').evaluate((input) => input === document.activeElement));
+  await rows(page).first().getByRole('button', { name: 'Delete' }).click();
+  await page.locator('#done').click();
+  const expected = [...before.slice(1), current];
+  assert.deepEqual(await listed(page), expected);
+
+  const again = await openPopup({ keepSizes: true });
+  assert.deepEqual(await listed(again), expected);
+  await again.close();
+  await page.close();
+});
+
+test('an empty or out-of-range value is not saved', async () => {
+  const page = await openPopup();
+  const before = await listed(page);
+  await page.locator('#edit').click();
+  const width = rows(page).first().getByLabel('Width');
+  for (const value of ['', '50', '20000', '12.5']) {
+    await width.fill(value);
+    assert.ok(await width.evaluate((input) => input.matches(':invalid')), `"${value}" is marked`);
+    const again = await openPopup({ keepSizes: true });
+    assert.deepEqual(await listed(again), before, `"${value}" is not saved`);
+    await again.close();
+  }
+  await page.bringToFront();
+  // After "Done" the row shows its last valid size again.
+  await page.locator('#done').click();
+  assert.deepEqual(await listed(page), before);
+  await page.close();
+});
+
+test('in edit mode keys type into the fields instead of resizing, Enter finishes', async () => {
+  const page = await openPopup();
+  const size = await pageSize(page);
+  await page.locator('#edit').click();
+  const width = rows(page).first().getByLabel('Width');
+  await width.selectText();
+  await page.keyboard.type('3000');
+  assert.equal(await width.inputValue(), '3000');
+  await page.waitForTimeout(500);
+  assert.deepEqual(await pageSize(page), size, 'the window did not change');
+  await page.keyboard.press('Enter');
+  assert.equal(await rows(page).count(), 0, 'edit mode is over');
+  assert.equal((await listed(page))[0], '3000 × 1072');
+  await page.close();
+});
+
+test('a list emptied on purpose stays empty', async () => {
+  const page = await openPopup();
+  await page.locator('#edit').click();
+  while (await rows(page).count()) {
+    await rows(page).first().getByRole('button', { name: 'Delete' }).click();
+  }
+  await page.locator('#done').click();
+  assert.equal(await page.locator('#sizes .empty').textContent(), 'No sizes yet.');
+
+  const again = await openPopup({ keepSizes: true });
+  assert.deepEqual(await listed(again), []);
+  assert.equal(await again.locator('#sizes .empty').count(), 1);
+  await again.close();
   await page.close();
 });

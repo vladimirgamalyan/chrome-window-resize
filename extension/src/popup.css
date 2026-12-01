@@ -1,13 +1,26 @@
 :root {
   color-scheme: light dark;
   --accent: #1a73e8;
+  --danger: #d93025;
+  --line: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #8ab4f8;
+    --danger: #f28b82;
+  }
 }
 
 body {
   margin: 0;
   padding: 12px;
-  width: 200px;
+  width: 220px;
   font: 13px/1.4 system-ui, sans-serif;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 #current {
@@ -38,44 +51,136 @@ ul {
 }
 
 button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  gap: 8px;
-  padding: 6px 10px;
-  text-align: left;
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  border-radius: 6px;
-  background: transparent;
   color: inherit;
   font: inherit;
-  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 
-button:hover {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-
-button:focus-visible {
+button:focus-visible,
+input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-button[aria-current="true"] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 button:disabled {
   cursor: progress;
 }
 
+/* A size in the list. */
+
+button.size {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+button.size:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+button.size[aria-current="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
 kbd {
   font: inherit;
   font-size: 11px;
   opacity: 0.5;
+}
+
+.empty {
+  padding: 6px 0;
+  opacity: 0.6;
+}
+
+/* A size in edit mode. */
+
+.edit-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edit-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+}
+
+.edit-row input::-webkit-inner-spin-button,
+.edit-row input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.edit-row input:invalid {
+  border-color: var(--danger);
+}
+
+.times {
+  opacity: 0.5;
+}
+
+.delete {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  opacity: 0.6;
+}
+
+.delete:hover {
+  opacity: 1;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+/* The bottom row: "Edit sizes", or "+ Add size" and "Done". */
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.link {
+  margin-left: -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+}
+
+.link:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.primary {
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: Canvas;
+  font-weight: 600;
 }
 
 #status {

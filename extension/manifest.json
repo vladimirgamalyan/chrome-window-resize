@@ -1,9 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Viewport Resizer",
-  "description": "Resize the browser window so the page area gets an exact size. No permissions, no network access.",
-  "version": "0.1.0",
+  "description": "Resize the browser window so the page area gets an exact size. No access to pages, no network access.",
+  "version": "0.2.0",
   "minimum_chrome_version": "116",
+  "permissions": [
+    "storage"
+  ],
   "action": {
     "default_title": "Resize the page area",
     "default_popup": "src/popup.html",
